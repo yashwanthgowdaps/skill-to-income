@@ -325,7 +325,7 @@ function render(k){
  if(S.hub){const ta=document.getElementById("ask");document.getElementById("copy").onclick=()=>{const st=document.getElementById("st");if(!ta.value.trim()){st.textContent="Type a question first.";return}navigator.clipboard.writeText(ta.value).then(()=>st.textContent="Copied. Open a tool and paste.").catch(()=>{ta.select();st.textContent="Press Ctrl+C (or long-press → Copy)."})}}
 }
 // Progress line: done levels are filled, the first unfinished level is marked "You are here".
-function mapStops(k){const S=SYL[k];let here=-1;const c=S.levels.map(L=>counts(k,L));here=c.findIndex(([a,b])=>a<b);
+function mapStops(k,levelCounts){const S=SYL[k];let here=-1;const c=levelCounts||S.levels.map(L=>counts(k,L));here=c.findIndex(([a,b])=>a<b);
  return S.levels.map((L,i)=>{const [a,b]=c[i],cls=a===b?"full":i===here?"here":a?"part":"";return `<button type="button" class="stop ${cls}" data-go="${i}" aria-label="Level ${i+1}: ${esc(L.name)}, ${a} of ${b} done${i===here?", you are here":""}"><span class="pin"></span>${i===here?`<span class="youare">You are here</span>`:""}<span class="ln">Level ${i+1} · ${a}/${b}</span><span class="nm">${esc(L.name)}</span><span class="dy">${esc(L.days)}</span></button>`}).join("")}
 function nextTopic(k){const S=SYL[k];for(let i=0;i<S.levels.length;i++)for(let j=0;j<S.levels[i].modules.length;j++)for(const t of S.levels[i].modules[j].topics){const id=tk(k,split(t)[0]);if(!done[id])return {L:i,M:j,id}}return null}
 // Open one module (closing the others) and scroll to it, or to one topic inside it.
@@ -414,11 +414,15 @@ function renderLevels(k){
   const top=b.getBoundingClientRect().top;setLmode(k,want);renderLevels(k);const nm=document.getElementById(id);if(!nm)return;nm.open=true;
   const nb=nm.querySelector(`.lsw button[data-lmode="${want}"]`);if(nb){scrollBy(0,nb.getBoundingClientRect().top-top);nb.focus({preventScroll:true})}}));
 }
-function refresh(k,changed){const [d,n]=counts(k);document.getElementById("bar").style.width=(n?d/n*100:0)+"%";document.getElementById("ptext").textContent=`${d} of ${n} topics done`;
+function refresh(k,changed){
+ // Count each level once, then reuse those results for the total and progress map.
+ const levelCounts=SYL[k].levels.map(L=>counts(k,L));let d=0,n=0;
+ levelCounts.forEach(([a,b])=>{d+=a;n+=b});
+ document.getElementById("bar").style.width=(n?d/n*100:0)+"%";document.getElementById("ptext").textContent=`${d} of ${n} topics done`;
  const ra=document.getElementById("readyap");if(ra)ra.hidden=!(n&&d*2>=n);
- const mp=document.querySelector(".map");if(mp)mp.innerHTML=mapStops(k);
+ const mp=document.querySelector(".map");if(mp)mp.innerHTML=mapStops(k,levelCounts);
  const cb=document.getElementById("cont");if(cb)cb.textContent=d?"Continue where you left off →":"Start the first topic →";
- SYL[k].levels.forEach((L,i)=>{const [a,b]=counts(k,L);const lv=document.getElementById("lv-"+i);if(lv)lv.classList.toggle("full",a===b)});
+ levelCounts.forEach(([a,b],i)=>{const lv=document.getElementById("lv-"+i);if(lv)lv.classList.toggle("full",a===b)});
  // Only the module containing the changed checkbox needs its topic count refreshed.
  const dm=changed&&changed.closest("details.mod"),parts=dm&&dm.id.match(/^m-(\d+)-(\d+)$/);
  if(parts){const m=SYL[k].levels[+parts[1]]&&SYL[k].levels[+parts[1]].modules[+parts[2]];
