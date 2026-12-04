@@ -384,13 +384,13 @@ function courseQs(k){const c=qOwn(QB,k);if(!c)return {html:"",n:0};const arr=x=>
  if((CP[k]||[]).length)h+=`<section class="block"><h3 class="sec">Free practice sites</h3><p class="sub">Outside websites for extra practice. Each opens in a new tab after a short safety note.</p><div class="grid">${CP[k].map(siteCard).join("")}</div></section>`;
  return {html:h,n:F.length+PG.length+TK.length}}
 function renderLevels(k){
- const S=SYL[k],qq=query.trim().toLowerCase(),box=document.getElementById("levels"),mode=lmode(k);let any=false;
+ const S=SYL[k],qq=query.trim().toLowerCase(),box=document.getElementById("levels"),mode=lmode(k),checks=ckAll();let any=false;
  box.innerHTML=S.levels.map((L,i)=>{
   const mods=L.modules.map((m,j)=>{
    const tops=m.topics.map(split).filter(([a,b])=>!qq||(a+" "+b+" "+m.name).toLowerCase().includes(qq));
    if(!tops.length)return "";any=true;
    const md=m.topics.filter(t=>done[tk(k,split(t)[0])]).length;
-   return `<details class="mod" id="m-${i}-${j}" ${qq?"open":""}><summary><span class="chev"></span><span class="mn">${esc(m.name)}</span><span class="cnt">${md}/${m.topics.length} topics${(()=>{const r=ckAll()[k+"::"+m.name];return r?` · ${ckPass(r)?"✅":"📝"} ${r.s}/${r.t}`:""})()}</span></summary><div class="modbody">
+   return `<details class="mod" id="m-${i}-${j}" ${qq?"open":""}><summary><span class="chev"></span><span class="mn">${esc(m.name)}</span><span class="cnt">${md}/${m.topics.length} topics${(()=>{const r=checks[k+"::"+m.name];return r?` · ${ckPass(r)?"✅":"📝"} ${r.s}/${r.t}`:""})()}</span></summary><div class="modbody">
    ${(()=>{const hf=hasFull(k,m),full=hf&&mode==="full",n=m.topics.length;
     return (hf?`<div class="lmode"><span class="lmq" id="lmq-${i}-${j}">How do you want to learn?</span><div class="lsw" role="group" aria-labelledby="lmq-${i}-${j}"><button type="button" data-lmode="topic" aria-pressed="${!full}">Topic by topic</button><button type="button" data-lmode="full" aria-pressed="${full}">One full course</button></div><p class="lhint">${full?"One teacher from start to end. Good for complete beginners.":"A video for each topic, then practice. Good if you are busy or already know some."}</p></div>`:"")+
     (full?`<div class="lfull"><div class="lfh">One video for the complete course · covers all ${n} topic${n>1?"s":""} below</div><span class="vids">${modVids(k,m)}</span>${studyModActs(k,m)}<p class="lhint">Watch it from start to end, and tick each topic below as the teacher covers it. Want a separate video for one topic? Switch to Topic by topic anytime: your ticks stay.</p></div>`:"")})()}
