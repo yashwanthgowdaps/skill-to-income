@@ -343,10 +343,11 @@ const CKK="sti-check-v1";
 const ckAll=()=>{try{const v=JSON.parse(localStorage.getItem(CKK)||"{}");return v&&typeof v==="object"&&!Array.isArray(v)?v:{}}catch(e){return {}}};
 const ckSet=(id,r)=>{const a=ckAll();a[id]=r;try{localStorage.setItem(CKK,JSON.stringify(a))}catch(e){}};
 const ckPass=r=>r&&r.t>0&&r.s/r.t>=0.8;
-function ckQs(k,m){const c=qOwn(QB,k),out=[];if(!c||!c.topics)return out;
+const ckQCache=new Map();
+function ckQs(k,m){const id=k+"::"+m.name;if(ckQCache.has(id))return ckQCache.get(id);const c=qOwn(QB,k),out=[];if(!c||!c.topics){ckQCache.set(id,out);return out}
  for(const t of m.topics){const name=split(t)[0],L=qOwn(c.topics,name);if(!Array.isArray(L))continue;
   L.slice(0,2).forEach(q=>{const txt=Array.isArray(q)?q[0]:q;if(typeof txt==="string"&&txt.trim())out.push([name,txt])})}
- return out.slice(0,10)}
+ const result=out.slice(0,10);ckQCache.set(id,result);return result}
 function ckRow(k,i,j,m,checks){const n=ckQs(k,m).length;if(n<3)return "";const r=(checks||ckAll())[k+"::"+m.name];
  return `<div class="selfck"><button type="button" class="selfbtn" data-ck="${i}-${j}">✅ Self-check this module <small>(${n} questions)</small></button>${r?`<span class="cklast ${ckPass(r)?"ok":""}">Last score ${r.s}/${r.t}${r.d?" · "+esc(r.d):""}${ckPass(r)?" · passed":""}</span>`:`<span class="cklast">Finished the topics? Test yourself.</span>`}</div>`}
 function selfCheck(k,i,j){const m=SYL[k].levels[i].modules[j],Q=ckQs(k,m),id=k+"::"+m.name;if(Q.length<3)return;
