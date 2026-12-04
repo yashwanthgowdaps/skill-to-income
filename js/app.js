@@ -408,19 +408,22 @@ function renderLevels(k){
  box.querySelectorAll(".selfbtn").forEach(b=>b.addEventListener("click",()=>{const [i,j]=b.dataset.ck.split("-").map(Number);selfCheck(k,i,j)}));
  studyWire(box,k);
  box.querySelectorAll("input[type=checkbox]").forEach(cb=>cb.addEventListener("change",()=>{if(cb.checked)done[cb.dataset.id]=1;else delete done[cb.dataset.id];save();
-  cb.closest("li").classList.toggle("done",cb.checked);refresh(k)}));
+  cb.closest("li").classList.toggle("done",cb.checked);refresh(k,cb)}));
  // Topic by topic / One full course: re-draw with this module still open and the pressed button focused.
  box.querySelectorAll(".lsw button").forEach(b=>b.addEventListener("click",()=>{const md=b.closest("details.mod"),id=md.id,want=b.dataset.lmode;if(lmode(k)===want)return;
   const top=b.getBoundingClientRect().top;setLmode(k,want);renderLevels(k);const nm=document.getElementById(id);if(!nm)return;nm.open=true;
   const nb=nm.querySelector(`.lsw button[data-lmode="${want}"]`);if(nb){scrollBy(0,nb.getBoundingClientRect().top-top);nb.focus({preventScroll:true})}}));
 }
-function refresh(k){const [d,n]=counts(k);document.getElementById("bar").style.width=(n?d/n*100:0)+"%";document.getElementById("ptext").textContent=`${d} of ${n} topics done`;
+function refresh(k,changed){const [d,n]=counts(k);document.getElementById("bar").style.width=(n?d/n*100:0)+"%";document.getElementById("ptext").textContent=`${d} of ${n} topics done`;
  const ra=document.getElementById("readyap");if(ra)ra.hidden=!(n&&d*2>=n);
  const mp=document.querySelector(".map");if(mp)mp.innerHTML=mapStops(k);
  const cb=document.getElementById("cont");if(cb)cb.textContent=d?"Continue where you left off →":"Start the first topic →";
  SYL[k].levels.forEach((L,i)=>{const [a,b]=counts(k,L);const lv=document.getElementById("lv-"+i);if(lv)lv.classList.toggle("full",a===b)});
- const byName=new Map();SYL[k].levels.forEach(L=>L.modules.forEach(x=>byName.set(x.name,x)));
- document.querySelectorAll("#levels details.mod").forEach(dm=>{const m=byName.get(dm.querySelector(".mn").textContent);if(m){const md=m.topics.filter(t=>done[tk(k,split(t)[0])]).length;dm.querySelector(".cnt").textContent=`${md}/${m.topics.length} topics`}});
+ // Only the module containing the changed checkbox needs its topic count refreshed.
+ const dm=changed&&changed.closest("details.mod"),parts=dm&&dm.id.match(/^m-(\\d+)-(\\d+)$/);
+ if(parts){const m=SYL[k].levels[+parts[1]]&&SYL[k].levels[+parts[1]].modules[+parts[2]];
+  if(m){const md=m.topics.filter(t=>done[tk(k,split(t)[0])]).length,r=ckAll()[k+"::"+m.name],el=dm.querySelector(".cnt");
+   if(el)el.textContent=`${md}/${m.topics.length} topics${r?` · ${ckPass(r)?"✅":"📝"} ${r.s}/${r.t}`:""}`}}
 }
 let plan="two";try{const x=localStorage.getItem("sti-plan");plan=x==="one"||x==="pro"?x:"two"}catch(e){}
 // Plans: 2-year, 1-year and (only for programs where every phase has "pro") a 16-week plan for working people.
