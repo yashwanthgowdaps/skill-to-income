@@ -420,7 +420,7 @@ function refresh(k,changed){const [d,n]=counts(k);document.getElementById("bar")
  const cb=document.getElementById("cont");if(cb)cb.textContent=d?"Continue where you left off →":"Start the first topic →";
  SYL[k].levels.forEach((L,i)=>{const [a,b]=counts(k,L);const lv=document.getElementById("lv-"+i);if(lv)lv.classList.toggle("full",a===b)});
  // Only the module containing the changed checkbox needs its topic count refreshed.
- const dm=changed&&changed.closest("details.mod"),parts=dm&&dm.id.match(/^m-(\\d+)-(\\d+)$/);
+ const dm=changed&&changed.closest("details.mod"),parts=dm&&dm.id.match(/^m-(\d+)-(\d+)$/);
  if(parts){const m=SYL[k].levels[+parts[1]]&&SYL[k].levels[+parts[1]].modules[+parts[2]];
   if(m){const md=m.topics.filter(t=>done[tk(k,split(t)[0])]).length,r=ckAll()[k+"::"+m.name],el=dm.querySelector(".cnt");
    if(el)el.textContent=`${md}/${m.topics.length} topics${r?` · ${ckPass(r)?"✅":"📝"} ${r.s}/${r.t}`:""}`}}
