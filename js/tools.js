@@ -550,7 +550,7 @@ function renderHire(){const v=document.getElementById("view");v.style.setPropert
    const nb=[...v.querySelectorAll(".opgrpb")].find(x=>x.dataset.co===k);if(nb){if(!on)scrollBy(0,nb.getBoundingClientRect().top-top);nb.focus({preventScroll:true})}return}
   const go=e.target.closest(".opgrpo");if(go){f.co=go.dataset.co;save();draw();const h=document.getElementById("hco");h.focus({preventScroll:true});document.querySelector(".hmhead").scrollIntoView({block:"start"});return}
   const tg=e.target.closest(".optitle");if(tg){const c=tg.closest(".opc"),id=c.dataset.oid,on=tg.getAttribute("aria-expanded")!=="true";tg.setAttribute("aria-expanded",String(on));c.classList.toggle("open",on);c.querySelector(".opd").hidden=!on;on?opened.add(id):opened.delete(id);return}
-  const b=e.target.closest(".optrack");if(!b)return;const o=openings().find(x=>x.id===b.dataset.oid);if(!o)return;
+  const b=e.target.closest(".optrack");if(!b)return;const o=getAll().find(x=>x.id===b.dataset.oid);if(!o)return;
   opened.add(o.id);const L=appsLoad(),i=L.findIndex(a=>a.oid===o.id);if(i>=0)L.splice(i,1);else L.push(appClean({id:appNew(),role:o.role,company:o.company,link:o.link,type:o.type,oid:o.id,date:dkey(),status:"applied"}));
   appsSave(L);const y=scrollY;draw(true);scrollTo(0,y);const nb=v.querySelector(`.optrack[data-oid="${o.id}"]`);if(nb)nb.focus({preventScroll:true})});
  draw();if(!ready)loadFeed(()=>{ready=true;ALL=null;draw()})}
