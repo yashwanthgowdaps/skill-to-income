@@ -479,11 +479,11 @@ function renderHire(){const v=document.getElementById("view");v.style.setPropert
   el.innerHTML=n?`<span aria-hidden="true">✓</span> Updated every morning from the official careers pages of <b>${c} companies</b>. Last update: ${esc(fmtDay(String(FEED.updated).slice(0,10)))}.`:ready?`<span aria-hidden="true">✓</span> Openings from company careers pages are added every morning. Openings shared by people show after a volunteer checks them.`:"Loading today's openings …"};
  // Group by company: a company with 3+ openings shows its best 2, then one line "23 more jobs at Bosch". Not when sorting by newest,
  // searching or choosing one company: then every opening is a row.
- const rowsHtml=(list,L,tn)=>{const grp=f.sort!=="new"&&!f.co&&!f.q,per=new Map();list.forEach(o=>per.set(o.company,(per.get(o.company)||0)+1));
+ const rowsHtml=(list,L,tn)=>{const grp=f.sort!=="new"&&!f.co&&!f.q,per=new Map(),companyRows=grp?new Map():null;if(grp)list.forEach(o=>{per.set(o.company,(per.get(o.company)||0)+1);if(!companyRows.has(o.company))companyRows.set(o.company,[]);companyRows.get(o.company).push(o)});
   const seen=new Map(),out=[];let rows=0,total=0;
   for(const o of list){const k=o.company,i=seen.get(k)||0;seen.set(k,i+1);const n=per.get(k);
    if(grp&&n>=GROUP_AT&&i>=GROUP_SHOW)continue;total++;if(rows<shown){out.push(opCard(o,L,opened.has(o.id)));rows++}
-   if(grp&&n>=GROUP_AT&&i===GROUP_SHOW-1){const op=openCo.has(k),rest=list.filter(x=>x.company===k).slice(GROUP_SHOW);total+=op?rest.length:0;
+   if(grp&&n>=GROUP_AT&&i===GROUP_SHOW-1){const op=openCo.has(k),rest=(companyRows.get(k)||[]).slice(GROUP_SHOW);total+=op?rest.length:0;
     if(rows<=shown&&out.length){if(op)rest.forEach(x=>{out.push(opCard(x,L,opened.has(x.id)));rows++});
      const w=rest.length===1?tn[2]:tn[1].toLowerCase();
      out.push(`<div class="opgrp${op?" on":""}"><button type="button" class="opgrpb" data-co="${esc(k)}" aria-expanded="${op}">${op?`Show fewer from ${esc(k)}`:`${rest.length} more ${esc(w)} at ${esc(k)}`}<span class="opchev" aria-hidden="true"></span></button>${op?"":`<button type="button" class="linkbtn opgrpo" data-co="${esc(k)}">Only ${esc(k)}</button>`}</div>`)}}}
@@ -550,7 +550,7 @@ function renderHire(){const v=document.getElementById("view");v.style.setPropert
    const nb=[...v.querySelectorAll(".opgrpb")].find(x=>x.dataset.co===k);if(nb){if(!on)scrollBy(0,nb.getBoundingClientRect().top-top);nb.focus({preventScroll:true})}return}
   const go=e.target.closest(".opgrpo");if(go){f.co=go.dataset.co;save();draw();const h=document.getElementById("hco");h.focus({preventScroll:true});document.querySelector(".hmhead").scrollIntoView({block:"start"});return}
   const tg=e.target.closest(".optitle");if(tg){const c=tg.closest(".opc"),id=c.dataset.oid,on=tg.getAttribute("aria-expanded")!=="true";tg.setAttribute("aria-expanded",String(on));c.classList.toggle("open",on);c.querySelector(".opd").hidden=!on;on?opened.add(id):opened.delete(id);return}
-  const b=e.target.closest(".optrack");if(!b)return;const o=openings().find(x=>x.id===b.dataset.oid);if(!o)return;
+  const b=e.target.closest(".optrack");if(!b)return;const o=getAll().find(x=>x.id===b.dataset.oid);if(!o)return;
   opened.add(o.id);const L=appsLoad(),i=L.findIndex(a=>a.oid===o.id);if(i>=0)L.splice(i,1);else L.push(appClean({id:appNew(),role:o.role,company:o.company,link:o.link,type:o.type,oid:o.id,date:dkey(),status:"applied"}));
   appsSave(L);const y=scrollY;draw(true);scrollTo(0,y);const nb=v.querySelector(`.optrack[data-oid="${o.id}"]`);if(nb)nb.focus({preventScroll:true})});
  draw();if(!ready)loadFeed(()=>{ready=true;ALL=null;draw()})}
