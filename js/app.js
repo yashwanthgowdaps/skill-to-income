@@ -549,7 +549,8 @@ function progressBox(){const box=document.getElementById("progio");if(!box)retur
 // Address: #course | #course:L | #course:L:M | #course:tab | #job-x | #practice | #practice:section.
 // Returns true when it scrolled to a target (so the page is not sent back to the top).
 let courseDataPromise=null,courseDataLoaded=false;
-function loadCourseScript(src){return new Promise((resolve,reject)=>{const s=document.createElement("script");s.src=src;s.async=false;s.onload=resolve;s.onerror=()=>reject(new Error("Could not load "+src));document.head.appendChild(s)})}
+const courseScriptPromises={};
+function loadCourseScript(src){if(courseScriptPromises[src])return courseScriptPromises[src];const p=new Promise((resolve,reject)=>{const s=document.createElement("script");s.src=src;s.async=false;s.onload=resolve;s.onerror=()=>reject(new Error("Could not load "+src));document.head.appendChild(s)});courseScriptPromises[src]=p.catch(err=>{delete courseScriptPromises[src];throw err});return courseScriptPromises[src]}
 function ensureCourseData(){if(courseDataLoaded)return Promise.resolve();if(courseDataPromise)return courseDataPromise;courseDataPromise=Promise.all([loadCourseScript("js/data/questions.js"),(async()=>{for(const src of ["js/data/topic-videos.js","js/data/more-videos.js","js/data/extra-topic-videos.js","js/data/community-videos.js"])await loadCourseScript(src)})()]).then(()=>{Object.assign(QB,globalThis.QBANK||{});courseDataLoaded=true}).catch(err=>{courseDataPromise=null;throw err});return courseDataPromise}
 function route(){let raw="";try{raw=decodeURIComponent((location.hash||"").slice(1))}catch(e){raw=""}
  const m=/^([a-z0-9-]+)(?::([a-z0-9]+))?(?::(\d+))?$/.exec(raw)||[],key=m[1]||"",a=m[2],b=m[3];query="";ctab="roadmap";
