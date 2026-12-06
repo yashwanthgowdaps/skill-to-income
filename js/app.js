@@ -194,7 +194,7 @@ let query="",ctab="roadmap";
 const FREE_NOTE=`<div class="freenote"><p><b>Free and flexible.</b> Every video and course linked here is free. Use this roadmap as your foundation, and change the order or skip what you already know. We are not paid by any institute and do not promote anyone: every link is here only because it is free and useful.</p><details class="hi" lang="hi"><summary>हिन्दी में पढ़ें</summary><p><b>मुफ़्त और लचीला।</b> यहाँ दिए गए सभी वीडियो और कोर्स मुफ़्त हैं। इस रोडमैप को अपनी नींव मानें; अपनी सुविधा से क्रम बदलें या जो पहले से आता है उसे छोड़ दें। हम किसी संस्थान से पैसे नहीं लेते और किसी का प्रचार नहीं करते: हर लिंक सिर्फ़ इसलिए है क्योंकि वह मुफ़्त और उपयोगी है।</p></details></div>`;
 // ---- Links to practice: internal targets ("#dsa:1:0", "#testing:projects", "#practice:sd") or outside sites ----
 const CTABS=["roadmap","problems","questions","projects","certs","next","hub"];
-const PR=(typeof PRACTICE!=="undefined"&&PRACTICE)||{sections:[]},TL=(typeof TASKLINKS!=="undefined"&&TASKLINKS)||{},CP=(typeof COURSE_PRACTICE!=="undefined"&&COURSE_PRACTICE)||{},QB=(typeof QBANK!=="undefined"&&QBANK)||{},TOPL=(typeof TOPICLINKS!=="undefined"&&TOPICLINKS)||{},MODPAT=(typeof DSA_MODPAT!=="undefined"&&DSA_MODPAT)||{};
+const PR=(typeof PRACTICE!=="undefined"&&PRACTICE)||{sections:[]},TL=(typeof TASKLINKS!=="undefined"&&TASKLINKS)||{},CP=(typeof COURSE_PRACTICE!=="undefined"&&COURSE_PRACTICE)||{},QB={},TOPL=(typeof TOPICLINKS!=="undefined"&&TOPICLINKS)||{},MODPAT=(typeof DSA_MODPAT!=="undefined"&&DSA_MODPAT)||{};
 const planRows=()=>((PR.sections.find(x=>x.plan)||{}).plan)||[];
 // An internal target is valid only if it names a real course/level/module/tab or practice section.
 // Only names the site defines count as a course or program (never built-in names like "constructor").
@@ -548,6 +548,8 @@ function progressBox(){const box=document.getElementById("progio");if(!box)retur
   .catch(()=>{st.textContent="This is not a progress file from this site."})}}
 // Address: #course | #course:L | #course:L:M | #course:tab | #job-x | #practice | #practice:section.
 // Returns true when it scrolled to a target (so the page is not sent back to the top).
+let qbankLoaded=false,qbankPromise=null;
+function ensureQuestionBank(){if(qbankLoaded)return Promise.resolve();if(qbankPromise)return qbankPromise;qbankPromise=new Promise((resolve,reject)=>{const s=document.createElement("script");s.src="js/data/questions.js";s.onload=()=>{Object.assign(QB,globalThis.QBANK||{});qbankLoaded=true;resolve()};s.onerror=()=>{qbankPromise=null;reject(new Error("Question bank failed to load"))};document.head.appendChild(s)});return qbankPromise}
 function route(){let raw="";try{raw=decodeURIComponent((location.hash||"").slice(1))}catch(e){raw=""}
  const m=/^([a-z0-9-]+)(?::([a-z0-9]+))?(?::(\d+))?$/.exec(raw)||[],key=m[1]||"",a=m[2],b=m[3];query="";ctab="roadmap";
  stopTool();toolbar(key);
@@ -559,6 +561,7 @@ function route(){let raw="";try{raw=decodeURIComponent((location.hash||"").slice
  if(key==="practice"){nav("practice");renderPractice();const el=a&&document.getElementById("pr-"+a);if(el){scrollToEl(el);return true}return false}
  if(key.startsWith("job-")&&isProg(key.slice(4))){nav(key);renderProgram(key.slice(4));return false}
  if(!isCourse(key)){nav("home");renderHome();return false}
+ if(!qbankLoaded){nav(key);const v=document.getElementById("view");if(v)v.innerHTML='<p class="boot" role="status">Loading course practice questions…</p>';ensureQuestionBank().then(()=>route()).catch(()=>{if(v)v.innerHTML='<p role="alert">Practice questions could not be loaded. Please check your connection and reload the course.</p>'});return false}
  if(a&&CTABS.includes(a))ctab=a;
  nav(key);render(key);
  if(a&&/^\d+$/.test(a)&&SYL[key].levels[+a]){const L=+a,M=b&&SYL[key].levels[L].modules[+b]?+b:0;openModule(L,M);return true}
