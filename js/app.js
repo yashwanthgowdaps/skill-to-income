@@ -548,8 +548,9 @@ function progressBox(){const box=document.getElementById("progio");if(!box)retur
   .catch(()=>{st.textContent="This is not a progress file from this site."})}}
 // Address: #course | #course:L | #course:L:M | #course:tab | #job-x | #practice | #practice:section.
 // Returns true when it scrolled to a target (so the page is not sent back to the top).
-let qbankLoaded=false,qbankPromise=null;
-function ensureQuestionBank(){if(qbankLoaded)return Promise.resolve();if(qbankPromise)return qbankPromise;qbankPromise=new Promise((resolve,reject)=>{const s=document.createElement("script");s.src="js/data/questions.js";s.onload=()=>{Object.assign(QB,globalThis.QBANK||{});qbankLoaded=true;resolve()};s.onerror=()=>{qbankPromise=null;reject(new Error("Question bank failed to load"))};document.head.appendChild(s)});return qbankPromise}
+let courseDataPromise=null,courseDataLoaded=false;
+function loadCourseScript(src){return new Promise((resolve,reject)=>{const s=document.createElement("script");s.src=src;s.async=false;s.onload=resolve;s.onerror=()=>reject(new Error("Could not load "+src));document.head.appendChild(s)})}
+function ensureCourseData(){if(courseDataLoaded)return Promise.resolve();if(courseDataPromise)return courseDataPromise;courseDataPromise=Promise.all([loadCourseScript("js/data/questions.js"),(async()=>{for(const src of ["js/data/topic-videos.js","js/data/more-videos.js","js/data/extra-topic-videos.js","js/data/community-videos.js"])await loadCourseScript(src)})()]).then(()=>{Object.assign(QB,globalThis.QBANK||{});courseDataLoaded=true}).catch(err=>{courseDataPromise=null;throw err});return courseDataPromise}
 function route(){let raw="";try{raw=decodeURIComponent((location.hash||"").slice(1))}catch(e){raw=""}
  const m=/^([a-z0-9-]+)(?::([a-z0-9]+))?(?::(\d+))?$/.exec(raw)||[],key=m[1]||"",a=m[2],b=m[3];query="";ctab="roadmap";
  stopTool();toolbar(key);
@@ -561,7 +562,7 @@ function route(){let raw="";try{raw=decodeURIComponent((location.hash||"").slice
  if(key==="practice"){nav("practice");renderPractice();const el=a&&document.getElementById("pr-"+a);if(el){scrollToEl(el);return true}return false}
  if(key.startsWith("job-")&&isProg(key.slice(4))){nav(key);renderProgram(key.slice(4));return false}
  if(!isCourse(key)){nav("home");renderHome();return false}
- if(!qbankLoaded){nav(key);const v=document.getElementById("view");if(v)v.innerHTML='<p class="boot" role="status">Loading course practice questions…</p>';ensureQuestionBank().then(()=>route()).catch(()=>{if(v)v.innerHTML='<p role="alert">Practice questions could not be loaded. Please check your connection and reload the course.</p>'});return false}
+ if(!courseDataLoaded){nav(key);const v=document.getElementById("view");if(v)v.innerHTML='<p class="boot" role="status">Loading course learning resources…</p>';ensureCourseData().then(()=>route()).catch(()=>{if(v)v.innerHTML='<p role="alert">Course learning resources could not be loaded. Please check your connection and reload the course.</p>'});return false}
  if(a&&CTABS.includes(a))ctab=a;
  nav(key);render(key);
  if(a&&/^\d+$/.test(a)&&SYL[key].levels[+a]){const L=+a,M=b&&SYL[key].levels[L].modules[+b]?+b:0;openModule(L,M);return true}
