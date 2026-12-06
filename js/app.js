@@ -387,17 +387,19 @@ function courseQs(k){const c=qOwn(QB,k);if(!c)return {html:"",n:0};const arr=x=>
 function renderLevels(k){
  const S=SYL[k],qq=query.trim().toLowerCase(),box=document.getElementById("levels"),mode=lmode(k),checks=ckAll();let any=false;
  box.innerHTML=S.levels.map((L,i)=>{
+  let levelDone=0,levelTotal=0;
   const mods=L.modules.map((m,j)=>{
+   let md=0;for(const t of m.topics){levelTotal++;if(done[tk(k,split(t)[0])])md++}levelDone+=md;
    const tops=m.topics.map(split).filter(([a,b])=>!qq||(a+" "+b+" "+m.name).toLowerCase().includes(qq));
    if(!tops.length)return "";any=true;
-   const md=m.topics.filter(t=>done[tk(k,split(t)[0])]).length;
+
    return `<details class="mod" id="m-${i}-${j}" ${qq?"open":""}><summary><span class="chev"></span><span class="mn">${esc(m.name)}</span><span class="cnt">${md}/${m.topics.length} topics${(()=>{const r=checks[k+"::"+m.name];return r?` · ${ckPass(r)?"✅":"📝"} ${r.s}/${r.t}`:""})()}</span></summary><div class="modbody">
    ${(()=>{const hf=hasFull(k,m),full=hf&&mode==="full",n=m.topics.length;
     return (hf?`<div class="lmode"><span class="lmq" id="lmq-${i}-${j}">How do you want to learn?</span><div class="lsw" role="group" aria-labelledby="lmq-${i}-${j}"><button type="button" data-lmode="topic" aria-pressed="${!full}">Topic by topic</button><button type="button" data-lmode="full" aria-pressed="${full}">One full course</button></div><p class="lhint">${full?"One teacher from start to end. Good for complete beginners.":"A video for each topic, then practice. Good if you are busy or already know some."}</p></div>`:"")+
     (full?`<div class="lfull"><div class="lfh">One video for the complete course · covers all ${n} topic${n>1?"s":""} below</div><span class="vids">${modVids(k,m)}</span>${studyModActs(k,m)}<p class="lhint">Watch it from start to end, and tick each topic below as the teacher covers it. Want a separate video for one topic? Switch to Topic by topic anytime: your ticks stay.</p></div>`:"")})()}
    <div class="modres"><div class="course"><span class="rl">Free course</span><span>Prefer a full online course? <a href="${U(m.course[1])}" target="_blank" rel="noopener noreferrer">${esc(m.course[0])} →</a></span></div>${k==="dsa"&&MODPAT[m.name]?`<div class="course"><span class="rl">Practise</span><span class="tlinks">${MODPAT[m.name].map(p=>{const i=planRows().findIndex(r=>r[0]===p),[a,b]=d3count(p);return i<0?"":`<a class="ilink" href="#dsa:problems:${i}">${esc(p)} · ${a}/${b} →</a>`}).join("")}</span></div>`:""}</div>
    <ul class="topics">${tops.map(([a,b])=>{const id=tk(k,a),on=!!done[id];return `<li class="topic ${on?"done":""}" data-tid="${esc(id)}"><input type="checkbox" aria-label="Done: ${esc(a)}" data-id="${esc(id)}" ${on?"checked":""}><div><div class="tname">${esc(a)}</div><div class="tdesc">${esc(b)}</div>${(TOPL[id]||[]).length?`<div class="tlinks">${TOPL[id].map(linkChip).join("")}</div>`:""}${topicQs(k,a)}${studyActs(k,a)}</div>${topicRow(k,a,m,mode)}</li>`}).join("")}</ul>${qq?"":ckRow(k,i,j,m,checks)}</div></details>`}).join("");
-  if(!mods)return "";const [a,b]=counts(k,L);
+  if(!mods)return "";const a=levelDone,b=levelTotal;
   return `<section class="level ${a===b?"full":""}" id="lv-${i}"><span class="pin"></span><div class="lv-head"><div class="ln">Level ${i+1} · ${esc(L.days)}</div><h3>${esc(L.name)}</h3><p>${esc(L.goal)}</p></div>${mods}</section>`}).join("");
  if(!any)box.innerHTML=`<div class="empty">No topic matches “${esc(query)}”. Try a shorter word.</div>`;
  markDead(box);
