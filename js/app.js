@@ -279,13 +279,13 @@ function githubSteps(k){if(k==="github")return "";return `<section class="block 
 function scrollToEl(el){if(!el)return;const nav=(document.getElementById("nav")||{}).offsetHeight||0;const y=el.getBoundingClientRect().top+scrollY-nav-10;scrollTo({top:Math.max(0,y),behavior:"auto"})}
 function render(k){
  const S=SYL[k],v=document.getElementById("view");v.style.setProperty("--c",S.color);
- const [d,n]=counts(k),mods=S.levels.reduce((a,L)=>a+L.modules.length,0);
+ const levelCounts=S.levels.map(L=>counts(k,L));let d=0,n=0;levelCounts.forEach(([a,b])=>{d+=a;n+=b});const mods=S.levels.reduce((a,L)=>a+L.modules.length,0);
  let h=`<div class="eyebrow">${esc(S.group||"")} · Course ${ORDER.indexOf(k)+1} of ${ORDER.length} · Basic to advanced</div><h2>${esc(S.name)}</h2>${(()=>{const ps=PORDER.filter(p=>PROGRAMS[p].phases.some(ph=>ph.courses.includes(k)));return ps.length?`<div class="partof"><span>Part of these job programs:</span>${ps.map(p=>`<a href="#job-${p}" style="--pc:${PROGRAMS[p].color}">${esc(PROGRAMS[p].name)}</a>`).join("")}</div>`:""})()}
  <div class="over"><div class="panel"><h3>You will be able to</h3><ul>${S.outcome.map(o=>`<li>${esc(o)}</li>`).join("")}</ul><p class="forwho"><b>Who it's for:</b> ${esc(S.forWho)}</p></div>
  <div class="panel"><div class="facts"><div class="fact"><b>${S.days}</b><span>days</span></div><div class="fact"><b>${esc(S.perDay)}</b><span>per day</span></div><div class="fact"><b>${S.levels.length}</b><span>levels · ${mods} modules</span></div><div class="fact"><b>${n}</b><span>topics</span></div></div><p class="forwho"><b>Certificate:</b> ${esc(S.cert)}</p>${coverageLine(k)}</div></div>`;
  h+=dlButton("course",k);
  if(S.note)h+=`<div class="note">${S.note}</div>`;
- const top=h;h=FREE_NOTE+(anyFull(k)?`<div class="howstudy"><b>How to study this course:</b> in each module, pick <b>one</b> way to learn: topic by topic, or one full course. Then do the practice questions and tick the topic. You never need both.</div>`:"")+githubTip(k)+`<h3 class="sec linehead">Your progress line</h3><div class="mapwrap" aria-label="Levels and your progress"><div class="map">${mapStops(k)}</div></div>
+ const top=h;h=FREE_NOTE+(anyFull(k)?`<div class="howstudy"><b>How to study this course:</b> in each module, pick <b>one</b> way to learn: topic by topic, or one full course. Then do the practice questions and tick the topic. You never need both.</div>`:"")+githubTip(k)+`<h3 class="sec linehead">Your progress line</h3><div class="mapwrap" aria-label="Levels and your progress"><div class="map">${mapStops(k,levelCounts)}</div></div>
  <div class="overall"><div class="bar"><i id="bar" style="width:${n?d/n*100:0}%"></i></div><span id="ptext">${d} of ${n} topics done</span></div>
  <div class="controw"><button type="button" id="cont">${d?"Continue where you left off →":"Start the first topic →"}</button><span class="status" id="contst"></span></div>
  ${readyBox(courseProg(k),"You're halfway. Ready to apply?","Start applying while you finish the course: openings, your resume and an application tracker.","readyap",!(n&&d*2>=n))}
