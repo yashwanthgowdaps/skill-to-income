@@ -7254,3 +7254,4 @@ const QBANK={
   }
 }
 };
+globalThis.QBANK=QBANK;
