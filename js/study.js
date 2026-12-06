@@ -38,8 +38,9 @@ function stDialog(label,html,ret){let d=document.getElementById("stdlg");if(d){t
  d=document.createElement("dialog");d.id="stdlg";d.setAttribute("aria-label",label);d.innerHTML=`<div class="sthead"><h2>${esc(label)}</h2><button type="button" class="stx" aria-label="Close">×</button></div>${html}`;
  document.body.appendChild(d);d.querySelector(".stx").onclick=()=>d.close();
  d.addEventListener("click",e=>{if(e.target===d)d.close()});
- d.addEventListener("close",()=>{d.remove();if(ret&&document.body.contains(ret))ret.focus()});
- addEventListener("hashchange",()=>{if(d.open)d.close()},{once:true});
+ const onHashChange=()=>{if(d.open)d.close()};
+ d.addEventListener("close",()=>{removeEventListener("hashchange",onHashChange);d.remove();if(ret&&document.body.contains(ret))ret.focus()});
+ addEventListener("hashchange",onHashChange);
  if(typeof d.showModal==="function")d.showModal();else d.setAttribute("open","");return d}
 function stToast(msg){document.querySelectorAll(".sttoast").forEach(x=>x.remove());const t=document.createElement("div");t.className="sttoast";t.setAttribute("role","status");t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),3500)}
 // ---- Download: the student's own YouTube app does it ----
