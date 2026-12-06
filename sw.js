@@ -20,13 +20,28 @@ self.addEventListener("fetch", (e) => {
   if (!keep(req, url)) return;   // the browser handles it as usual
   e.respondWith((async () => {
     const cache = await caches.open(CACHE);
-    const fromNet = fetch(req).then((res) => {
+    // If we later choose the saved response, stop the slow network transfer too.
+    const controller = new AbortController();
+    const fromNet = fetch(req, { signal: controller.signal }).then((res) => {
       if (res && res.ok && res.type === "basic") cache.put(req, res.clone()).catch(() => {});
       return res;
     });
     const saved = await cache.match(req, { ignoreSearch: req.mode === "navigate" });
-    if (!saved) return fromNet;                               // first visit: plain internet
-    const slow = new Promise((r) => setTimeout(() => r(saved), SLOW_MS));
-    try { return await Promise.race([fromNet.catch(() => saved), slow]); } catch (err) { return saved; }
+    if (!saved) return fromNet; // first visit: plain internet, with no artificial timeout
+
+    let timer;
+    const slow = new Promise((resolve) => {
+      timer = setTimeout(() => {
+        controller.abort();
+        resolve(saved);
+      }, SLOW_MS);
+    });
+    try {
+      return await Promise.race([fromNet.catch(() => saved), slow]);
+    } catch (err) {
+      return saved;
+    } finally {
+      clearTimeout(timer);
+    }
   })());
 });
