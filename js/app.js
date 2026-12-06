@@ -194,7 +194,7 @@ let query="",ctab="roadmap";
 const FREE_NOTE=`<div class="freenote"><p><b>Free and flexible.</b> Every video and course linked here is free. Use this roadmap as your foundation, and change the order or skip what you already know. We are not paid by any institute and do not promote anyone: every link is here only because it is free and useful.</p><details class="hi" lang="hi"><summary>हिन्दी में पढ़ें</summary><p><b>मुफ़्त और लचीला।</b> यहाँ दिए गए सभी वीडियो और कोर्स मुफ़्त हैं। इस रोडमैप को अपनी नींव मानें; अपनी सुविधा से क्रम बदलें या जो पहले से आता है उसे छोड़ दें। हम किसी संस्थान से पैसे नहीं लेते और किसी का प्रचार नहीं करते: हर लिंक सिर्फ़ इसलिए है क्योंकि वह मुफ़्त और उपयोगी है।</p></details></div>`;
 // ---- Links to practice: internal targets ("#dsa:1:0", "#testing:projects", "#practice:sd") or outside sites ----
 const CTABS=["roadmap","problems","questions","projects","certs","next","hub"];
-const PR=(typeof PRACTICE!=="undefined"&&PRACTICE)||{sections:[]},TL=(typeof TASKLINKS!=="undefined"&&TASKLINKS)||{},CP=(typeof COURSE_PRACTICE!=="undefined"&&COURSE_PRACTICE)||{},QB=(typeof QBANK!=="undefined"&&QBANK)||{},TOPL=(typeof TOPICLINKS!=="undefined"&&TOPICLINKS)||{},MODPAT=(typeof DSA_MODPAT!=="undefined"&&DSA_MODPAT)||{};
+const PR=(typeof PRACTICE!=="undefined"&&PRACTICE)||{sections:[]},TL=(typeof TASKLINKS!=="undefined"&&TASKLINKS)||{},CP=(typeof COURSE_PRACTICE!=="undefined"&&COURSE_PRACTICE)||{},QB={},TOPL=(typeof TOPICLINKS!=="undefined"&&TOPICLINKS)||{},MODPAT=(typeof DSA_MODPAT!=="undefined"&&DSA_MODPAT)||{};
 const planRows=()=>((PR.sections.find(x=>x.plan)||{}).plan)||[];
 // An internal target is valid only if it names a real course/level/module/tab or practice section.
 // Only names the site defines count as a course or program (never built-in names like "constructor").
@@ -279,13 +279,13 @@ function githubSteps(k){if(k==="github")return "";return `<section class="block 
 function scrollToEl(el){if(!el)return;const nav=(document.getElementById("nav")||{}).offsetHeight||0;const y=el.getBoundingClientRect().top+scrollY-nav-10;scrollTo({top:Math.max(0,y),behavior:"auto"})}
 function render(k){
  const S=SYL[k],v=document.getElementById("view");v.style.setProperty("--c",S.color);
- const [d,n]=counts(k),mods=S.levels.reduce((a,L)=>a+L.modules.length,0);
+ const levelCounts=S.levels.map(L=>counts(k,L));let d=0,n=0;levelCounts.forEach(([a,b])=>{d+=a;n+=b});const mods=S.levels.reduce((a,L)=>a+L.modules.length,0);
  let h=`<div class="eyebrow">${esc(S.group||"")} · Course ${ORDER.indexOf(k)+1} of ${ORDER.length} · Basic to advanced</div><h2>${esc(S.name)}</h2>${(()=>{const ps=PORDER.filter(p=>PROGRAMS[p].phases.some(ph=>ph.courses.includes(k)));return ps.length?`<div class="partof"><span>Part of these job programs:</span>${ps.map(p=>`<a href="#job-${p}" style="--pc:${PROGRAMS[p].color}">${esc(PROGRAMS[p].name)}</a>`).join("")}</div>`:""})()}
  <div class="over"><div class="panel"><h3>You will be able to</h3><ul>${S.outcome.map(o=>`<li>${esc(o)}</li>`).join("")}</ul><p class="forwho"><b>Who it's for:</b> ${esc(S.forWho)}</p></div>
  <div class="panel"><div class="facts"><div class="fact"><b>${S.days}</b><span>days</span></div><div class="fact"><b>${esc(S.perDay)}</b><span>per day</span></div><div class="fact"><b>${S.levels.length}</b><span>levels · ${mods} modules</span></div><div class="fact"><b>${n}</b><span>topics</span></div></div><p class="forwho"><b>Certificate:</b> ${esc(S.cert)}</p>${coverageLine(k)}</div></div>`;
  h+=dlButton("course",k);
  if(S.note)h+=`<div class="note">${S.note}</div>`;
- const top=h;h=FREE_NOTE+(anyFull(k)?`<div class="howstudy"><b>How to study this course:</b> in each module, pick <b>one</b> way to learn: topic by topic, or one full course. Then do the practice questions and tick the topic. You never need both.</div>`:"")+githubTip(k)+`<h3 class="sec linehead">Your progress line</h3><div class="mapwrap" aria-label="Levels and your progress"><div class="map">${mapStops(k)}</div></div>
+ const top=h;h=FREE_NOTE+(anyFull(k)?`<div class="howstudy"><b>How to study this course:</b> in each module, pick <b>one</b> way to learn: topic by topic, or one full course. Then do the practice questions and tick the topic. You never need both.</div>`:"")+githubTip(k)+`<h3 class="sec linehead">Your progress line</h3><div class="mapwrap" aria-label="Levels and your progress"><div class="map">${mapStops(k,levelCounts)}</div></div>
  <div class="overall"><div class="bar"><i id="bar" style="width:${n?d/n*100:0}%"></i></div><span id="ptext">${d} of ${n} topics done</span></div>
  <div class="controw"><button type="button" id="cont">${d?"Continue where you left off →":"Start the first topic →"}</button><span class="status" id="contst"></span></div>
  ${readyBox(courseProg(k),"You're halfway. Ready to apply?","Start applying while you finish the course: openings, your resume and an application tracker.","readyap",!(n&&d*2>=n))}
@@ -325,7 +325,7 @@ function render(k){
  if(S.hub){const ta=document.getElementById("ask");document.getElementById("copy").onclick=()=>{const st=document.getElementById("st");if(!ta.value.trim()){st.textContent="Type a question first.";return}navigator.clipboard.writeText(ta.value).then(()=>st.textContent="Copied. Open a tool and paste.").catch(()=>{ta.select();st.textContent="Press Ctrl+C (or long-press → Copy)."})}}
 }
 // Progress line: done levels are filled, the first unfinished level is marked "You are here".
-function mapStops(k){const S=SYL[k];let here=-1;const c=S.levels.map(L=>counts(k,L));here=c.findIndex(([a,b])=>a<b);
+function mapStops(k,levelCounts){const S=SYL[k];let here=-1;const c=levelCounts||S.levels.map(L=>counts(k,L));here=c.findIndex(([a,b])=>a<b);
  return S.levels.map((L,i)=>{const [a,b]=c[i],cls=a===b?"full":i===here?"here":a?"part":"";return `<button type="button" class="stop ${cls}" data-go="${i}" aria-label="Level ${i+1}: ${esc(L.name)}, ${a} of ${b} done${i===here?", you are here":""}"><span class="pin"></span>${i===here?`<span class="youare">You are here</span>`:""}<span class="ln">Level ${i+1} · ${a}/${b}</span><span class="nm">${esc(L.name)}</span><span class="dy">${esc(L.days)}</span></button>`}).join("")}
 function nextTopic(k){const S=SYL[k];for(let i=0;i<S.levels.length;i++)for(let j=0;j<S.levels[i].modules.length;j++)for(const t of S.levels[i].modules[j].topics){const id=tk(k,split(t)[0]);if(!done[id])return {L:i,M:j,id}}return null}
 // Open one module (closing the others) and scroll to it, or to one topic inside it.
@@ -343,11 +343,12 @@ const CKK="sti-check-v1";
 const ckAll=()=>{try{const v=JSON.parse(localStorage.getItem(CKK)||"{}");return v&&typeof v==="object"&&!Array.isArray(v)?v:{}}catch(e){return {}}};
 const ckSet=(id,r)=>{const a=ckAll();a[id]=r;try{localStorage.setItem(CKK,JSON.stringify(a))}catch(e){}};
 const ckPass=r=>r&&r.t>0&&r.s/r.t>=0.8;
-function ckQs(k,m){const c=qOwn(QB,k),out=[];if(!c||!c.topics)return out;
+const ckQCache=new Map();
+function ckQs(k,m){const id=k+"::"+m.name;if(ckQCache.has(id))return ckQCache.get(id);const c=qOwn(QB,k),out=[];if(!c||!c.topics){ckQCache.set(id,out);return out}
  for(const t of m.topics){const name=split(t)[0],L=qOwn(c.topics,name);if(!Array.isArray(L))continue;
   L.slice(0,2).forEach(q=>{const txt=Array.isArray(q)?q[0]:q;if(typeof txt==="string"&&txt.trim())out.push([name,txt])})}
- return out.slice(0,10)}
-function ckRow(k,i,j,m){const n=ckQs(k,m).length;if(n<3)return "";const r=ckAll()[k+"::"+m.name];
+ const result=out.slice(0,10);ckQCache.set(id,result);return result}
+function ckRow(k,i,j,m,checks){const n=ckQs(k,m).length;if(n<3)return "";const r=(checks||ckAll())[k+"::"+m.name];
  return `<div class="selfck"><button type="button" class="selfbtn" data-ck="${i}-${j}">✅ Self-check this module <small>(${n} questions)</small></button>${r?`<span class="cklast ${ckPass(r)?"ok":""}">Last score ${r.s}/${r.t}${r.d?" · "+esc(r.d):""}${ckPass(r)?" · passed":""}</span>`:`<span class="cklast">Finished the topics? Test yourself.</span>`}</div>`}
 function selfCheck(k,i,j){const m=SYL[k].levels[i].modules[j],Q=ckQs(k,m),id=k+"::"+m.name;if(Q.length<3)return;
  let d=document.getElementById("ckdlg");if(d)d.remove();d=document.createElement("dialog");d.id="ckdlg";d.setAttribute("aria-labelledby","ck-t");document.body.appendChild(d);
@@ -384,19 +385,21 @@ function courseQs(k){const c=qOwn(QB,k);if(!c)return {html:"",n:0};const arr=x=>
  if((CP[k]||[]).length)h+=`<section class="block"><h3 class="sec">Free practice sites</h3><p class="sub">Outside websites for extra practice. Each opens in a new tab after a short safety note.</p><div class="grid">${CP[k].map(siteCard).join("")}</div></section>`;
  return {html:h,n:F.length+PG.length+TK.length}}
 function renderLevels(k){
- const S=SYL[k],qq=query.trim().toLowerCase(),box=document.getElementById("levels"),mode=lmode(k);let any=false;
+ const S=SYL[k],qq=query.trim().toLowerCase(),box=document.getElementById("levels"),mode=lmode(k),checks=ckAll();let any=false;
  box.innerHTML=S.levels.map((L,i)=>{
+  let levelDone=0,levelTotal=0;
   const mods=L.modules.map((m,j)=>{
+   let md=0;for(const t of m.topics){levelTotal++;if(done[tk(k,split(t)[0])])md++}levelDone+=md;
    const tops=m.topics.map(split).filter(([a,b])=>!qq||(a+" "+b+" "+m.name).toLowerCase().includes(qq));
    if(!tops.length)return "";any=true;
-   const md=m.topics.filter(t=>done[tk(k,split(t)[0])]).length;
-   return `<details class="mod" id="m-${i}-${j}" ${qq?"open":""}><summary><span class="chev"></span><span class="mn">${esc(m.name)}</span><span class="cnt">${md}/${m.topics.length} topics${(()=>{const r=ckAll()[k+"::"+m.name];return r?` · ${ckPass(r)?"✅":"📝"} ${r.s}/${r.t}`:""})()}</span></summary><div class="modbody">
+
+   return `<details class="mod" id="m-${i}-${j}" ${qq?"open":""}><summary><span class="chev"></span><span class="mn">${esc(m.name)}</span><span class="cnt">${md}/${m.topics.length} topics${(()=>{const r=checks[k+"::"+m.name];return r?` · ${ckPass(r)?"✅":"📝"} ${r.s}/${r.t}`:""})()}</span></summary><div class="modbody">
    ${(()=>{const hf=hasFull(k,m),full=hf&&mode==="full",n=m.topics.length;
     return (hf?`<div class="lmode"><span class="lmq" id="lmq-${i}-${j}">How do you want to learn?</span><div class="lsw" role="group" aria-labelledby="lmq-${i}-${j}"><button type="button" data-lmode="topic" aria-pressed="${!full}">Topic by topic</button><button type="button" data-lmode="full" aria-pressed="${full}">One full course</button></div><p class="lhint">${full?"One teacher from start to end. Good for complete beginners.":"A video for each topic, then practice. Good if you are busy or already know some."}</p></div>`:"")+
     (full?`<div class="lfull"><div class="lfh">One video for the complete course · covers all ${n} topic${n>1?"s":""} below</div><span class="vids">${modVids(k,m)}</span>${studyModActs(k,m)}<p class="lhint">Watch it from start to end, and tick each topic below as the teacher covers it. Want a separate video for one topic? Switch to Topic by topic anytime: your ticks stay.</p></div>`:"")})()}
    <div class="modres"><div class="course"><span class="rl">Free course</span><span>Prefer a full online course? <a href="${U(m.course[1])}" target="_blank" rel="noopener noreferrer">${esc(m.course[0])} →</a></span></div>${k==="dsa"&&MODPAT[m.name]?`<div class="course"><span class="rl">Practise</span><span class="tlinks">${MODPAT[m.name].map(p=>{const i=planRows().findIndex(r=>r[0]===p),[a,b]=d3count(p);return i<0?"":`<a class="ilink" href="#dsa:problems:${i}">${esc(p)} · ${a}/${b} →</a>`}).join("")}</span></div>`:""}</div>
-   <ul class="topics">${tops.map(([a,b])=>{const id=tk(k,a),on=!!done[id];return `<li class="topic ${on?"done":""}" data-tid="${esc(id)}"><input type="checkbox" aria-label="Done: ${esc(a)}" data-id="${esc(id)}" ${on?"checked":""}><div><div class="tname">${esc(a)}</div><div class="tdesc">${esc(b)}</div>${(TOPL[id]||[]).length?`<div class="tlinks">${TOPL[id].map(linkChip).join("")}</div>`:""}${topicQs(k,a)}${studyActs(k,a)}</div>${topicRow(k,a,m,mode)}</li>`}).join("")}</ul>${qq?"":ckRow(k,i,j,m)}</div></details>`}).join("");
-  if(!mods)return "";const [a,b]=counts(k,L);
+   <ul class="topics">${tops.map(([a,b])=>{const id=tk(k,a),on=!!done[id];return `<li class="topic ${on?"done":""}" data-tid="${esc(id)}"><input type="checkbox" aria-label="Done: ${esc(a)}" data-id="${esc(id)}" ${on?"checked":""}><div><div class="tname">${esc(a)}</div><div class="tdesc">${esc(b)}</div>${(TOPL[id]||[]).length?`<div class="tlinks">${TOPL[id].map(linkChip).join("")}</div>`:""}${topicQs(k,a)}${studyActs(k,a)}</div>${topicRow(k,a,m,mode)}</li>`}).join("")}</ul>${qq?"":ckRow(k,i,j,m,checks)}</div></details>`}).join("");
+  if(!mods)return "";const a=levelDone,b=levelTotal;
   return `<section class="level ${a===b?"full":""}" id="lv-${i}"><span class="pin"></span><div class="lv-head"><div class="ln">Level ${i+1} · ${esc(L.days)}</div><h3>${esc(L.name)}</h3><p>${esc(L.goal)}</p></div>${mods}</section>`}).join("");
  if(!any)box.innerHTML=`<div class="empty">No topic matches “${esc(query)}”. Try a shorter word.</div>`;
  markDead(box);
@@ -408,19 +411,26 @@ function renderLevels(k){
  box.querySelectorAll(".selfbtn").forEach(b=>b.addEventListener("click",()=>{const [i,j]=b.dataset.ck.split("-").map(Number);selfCheck(k,i,j)}));
  studyWire(box,k);
  box.querySelectorAll("input[type=checkbox]").forEach(cb=>cb.addEventListener("change",()=>{if(cb.checked)done[cb.dataset.id]=1;else delete done[cb.dataset.id];save();
-  cb.closest("li").classList.toggle("done",cb.checked);refresh(k)}));
+  cb.closest("li").classList.toggle("done",cb.checked);refresh(k,cb)}));
  // Topic by topic / One full course: re-draw with this module still open and the pressed button focused.
  box.querySelectorAll(".lsw button").forEach(b=>b.addEventListener("click",()=>{const md=b.closest("details.mod"),id=md.id,want=b.dataset.lmode;if(lmode(k)===want)return;
   const top=b.getBoundingClientRect().top;setLmode(k,want);renderLevels(k);const nm=document.getElementById(id);if(!nm)return;nm.open=true;
   const nb=nm.querySelector(`.lsw button[data-lmode="${want}"]`);if(nb){scrollBy(0,nb.getBoundingClientRect().top-top);nb.focus({preventScroll:true})}}));
 }
-function refresh(k){const [d,n]=counts(k);document.getElementById("bar").style.width=(n?d/n*100:0)+"%";document.getElementById("ptext").textContent=`${d} of ${n} topics done`;
+function refresh(k,changed){
+ // Count each level once, then reuse those results for the total and progress map.
+ const levelCounts=SYL[k].levels.map(L=>counts(k,L));let d=0,n=0;
+ levelCounts.forEach(([a,b])=>{d+=a;n+=b});
+ document.getElementById("bar").style.width=(n?d/n*100:0)+"%";document.getElementById("ptext").textContent=`${d} of ${n} topics done`;
  const ra=document.getElementById("readyap");if(ra)ra.hidden=!(n&&d*2>=n);
- const mp=document.querySelector(".map");if(mp)mp.innerHTML=mapStops(k);
+ const mp=document.querySelector(".map");if(mp)mp.innerHTML=mapStops(k,levelCounts);
  const cb=document.getElementById("cont");if(cb)cb.textContent=d?"Continue where you left off →":"Start the first topic →";
- SYL[k].levels.forEach((L,i)=>{const [a,b]=counts(k,L);const lv=document.getElementById("lv-"+i);if(lv)lv.classList.toggle("full",a===b)});
- const byName=new Map();SYL[k].levels.forEach(L=>L.modules.forEach(x=>byName.set(x.name,x)));
- document.querySelectorAll("#levels details.mod").forEach(dm=>{const m=byName.get(dm.querySelector(".mn").textContent);if(m){const md=m.topics.filter(t=>done[tk(k,split(t)[0])]).length;dm.querySelector(".cnt").textContent=`${md}/${m.topics.length} topics`}});
+ levelCounts.forEach(([a,b],i)=>{const lv=document.getElementById("lv-"+i);if(lv)lv.classList.toggle("full",a===b)});
+ // Only the module containing the changed checkbox needs its topic count refreshed.
+ const dm=changed&&changed.closest("details.mod"),parts=dm&&dm.id.match(/^m-(\d+)-(\d+)$/);
+ if(parts){const m=SYL[k].levels[+parts[1]]&&SYL[k].levels[+parts[1]].modules[+parts[2]];
+  if(m){const md=m.topics.filter(t=>done[tk(k,split(t)[0])]).length,r=ckAll()[k+"::"+m.name],el=dm.querySelector(".cnt");
+   if(el)el.textContent=`${md}/${m.topics.length} topics${r?` · ${ckPass(r)?"✅":"📝"} ${r.s}/${r.t}`:""}`}}
 }
 let plan="two";try{const x=localStorage.getItem("sti-plan");plan=x==="one"||x==="pro"?x:"two"}catch(e){}
 // Plans: 2-year, 1-year and (only for programs where every phase has "pro") a 16-week plan for working people.
@@ -540,6 +550,10 @@ function progressBox(){const box=document.getElementById("progio");if(!box)retur
   .catch(()=>{st.textContent="This is not a progress file from this site."})}}
 // Address: #course | #course:L | #course:L:M | #course:tab | #job-x | #practice | #practice:section.
 // Returns true when it scrolled to a target (so the page is not sent back to the top).
+let courseDataPromise=null,courseDataLoaded=false;
+const courseScriptPromises={};
+function loadCourseScript(src){if(courseScriptPromises[src])return courseScriptPromises[src];const p=new Promise((resolve,reject)=>{const s=document.createElement("script");s.src=src;s.async=false;s.onload=resolve;s.onerror=()=>reject(new Error("Could not load "+src));document.head.appendChild(s)});courseScriptPromises[src]=p.catch(err=>{delete courseScriptPromises[src];throw err});return courseScriptPromises[src]}
+function ensureCourseData(){if(courseDataLoaded)return Promise.resolve();if(courseDataPromise)return courseDataPromise;courseDataPromise=Promise.all([loadCourseScript("js/data/questions.js"),(async()=>{for(const src of ["js/data/topic-videos.js","js/data/more-videos.js","js/data/extra-topic-videos.js","js/data/community-videos.js"])await loadCourseScript(src)})()]).then(()=>{Object.assign(QB,globalThis.QBANK||{});courseDataLoaded=true}).catch(err=>{courseDataPromise=null;throw err});return courseDataPromise}
 function route(){let raw="";try{raw=decodeURIComponent((location.hash||"").slice(1))}catch(e){raw=""}
  const m=/^([a-z0-9-]+)(?::([a-z0-9]+))?(?::(\d+))?$/.exec(raw)||[],key=m[1]||"",a=m[2],b=m[3];query="";ctab="roadmap";
  stopTool();toolbar(key);
@@ -551,6 +565,7 @@ function route(){let raw="";try{raw=decodeURIComponent((location.hash||"").slice
  if(key==="practice"){nav("practice");renderPractice();const el=a&&document.getElementById("pr-"+a);if(el){scrollToEl(el);return true}return false}
  if(key.startsWith("job-")&&isProg(key.slice(4))){nav(key);renderProgram(key.slice(4));return false}
  if(!isCourse(key)){nav("home");renderHome();return false}
+ if(!courseDataLoaded){nav(key);const v=document.getElementById("view");if(v)v.innerHTML='<p class="boot" role="status">Loading course learning resources…</p>';ensureCourseData().then(()=>route()).catch(()=>{if(v)v.innerHTML='<p role="alert">Course learning resources could not be loaded. Please check your connection and reload the course.</p>'});return false}
  if(a&&CTABS.includes(a))ctab=a;
  nav(key);render(key);
  if(a&&/^\d+$/.test(a)&&SYL[key].levels[+a]){const L=+a,M=b&&SYL[key].levels[L].modules[+b]?+b:0;openModule(L,M);return true}
