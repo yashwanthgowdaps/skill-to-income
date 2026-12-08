@@ -641,7 +641,7 @@ function newsDialog(force){if(typeof document==="undefined"||!document.body)retu
  <p class="sub">${esc(g0.d)}</p>
  <ul class="nwl nwlinks">${NEWS.items.map(([i,t,h])=>`<li><span aria-hidden="true">${i}</span><a href="${esc(h)}" data-nw="1">${esc(t)}</a></li>`).join("")}</ul>
  <h3 class="nwgh">All guides (also under Help ? at the top)</h3>
- <ul class="nwg" role="list">${GUIDES.map(g=>`<li><a class="nwgb" href="#help:${g.id}" data-nw="1"><img src="${esc(B+guideSrc(g))}.jpg" alt="" width="54" height="96" loading="lazy"><span><b>${esc(g.t)}</b><small>${g.len} · ${esc(g.s)}</small></span></a></li>`).join("")}</ul>
+ <ul class="nwg" role="list">${GUIDES.map(g=>`<li><a class="nwgb" href="#help:${g.id}" data-nw="1"><img src="${esc(B+guideSrc(g))}-thumb.webp" alt="" width="54" height="96" loading="lazy"><span><b>${esc(g.t)}</b><small>${g.len} · ${esc(g.s)}</small></span></a></li>`).join("")}</ul>
  <form method="dialog"><button type="submit" id="nwok" autofocus>OK</button></form>`;
  document.body.appendChild(d);const mark=()=>{try{localStorage.setItem(NEWSK,NEWS.v)}catch(e){}};
  d.addEventListener("close",()=>{mark();d.remove()});d.querySelectorAll("[data-nw]").forEach(a=>a.addEventListener("click",()=>{mark();d.close()}));
@@ -654,7 +654,7 @@ function renderHelp(pick){const v=document.getElementById("view");v.style.setPro
  <div class="hlp"><div class="hlpv"><video id="hlpvid" controls playsinline preload="metadata" poster="${esc(B+guideSrc(g))}.jpg" aria-label="Video: ${esc(g.t)}, ${g.len}"><source src="${esc(B+guideSrc(g))}.mp4" type="video/mp4"></video></div>
  <div class="hlpi"><h3>${esc(g.t)} <small>${g.len}</small></h3><p>${esc(g.d)}</p>
  <p class="hlpdl"><a class="btn" href="${esc(B+guideSrc(g))}.mp4" download="skill-to-income-${esc(g.id)}.mp4">⬇ Download video (${g.mb} MB)</a><span>Share it on WhatsApp and it plays inside the chat. iPhone: the video opens, then tap Share → Save Video.</span></p>
- <ul class="nwg hlpg" role="list">${GUIDES.map(x=>`<li><a class="nwgb" href="#help:${x.id}"${x.id===g.id?' aria-current="true"':""}><img src="${esc(B+guideSrc(x))}.jpg" alt="" width="54" height="96" loading="lazy"><span><b>${esc(x.t)}</b><small>${x.len} · ${esc(x.s)}</small></span></a></li>`).join("")}</ul>
+ <ul class="nwg hlpg" role="list">${GUIDES.map(x=>`<li><a class="nwgb" href="#help:${x.id}"${x.id===g.id?' aria-current="true"':""}><img src="${esc(B+guideSrc(x))}-thumb.webp" alt="" width="54" height="96" loading="lazy"><span><b>${esc(x.t)}</b><small>${x.len} · ${esc(x.s)}</small></span></a></li>`).join("")}</ul>
  <p class="hlpmore">Still stuck? Every page also has a <b>“How to use this page”</b> link, and the <b>?</b> button at the top always brings you here.</p></div></div>
  <section class="rights" aria-labelledby="rights-t"><h3 id="rights-t">Videos, AI and your rights</h3><ul>
  <li>These help videos are made by Skill to Income Academy. You are free to download and share them.</li>
