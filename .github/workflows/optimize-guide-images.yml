@@ -32,7 +32,7 @@ jobs:
           from pathlib import Path
           from PIL import Image, ImageOps
 
-          ids = ("program", "jobs", "practice", "tools")
+          ids = ("overview", "program", "jobs", "practice", "tools")
           media = Path("media")
           for guide_id in ids:
               source = media / f"guide-{guide_id}.jpg"
