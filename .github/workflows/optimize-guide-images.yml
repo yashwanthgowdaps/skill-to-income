@@ -1,11 +1,17 @@
 name: Generate guide thumbnails
 
 on:
+  workflow_dispatch:
   push:
     branches:
       - optimization/clean-upstream-dec08
     paths:
       - .github/workflows/optimize-guide-images.yml
+      - media/guide-overview.jpg
+      - media/guide-program.jpg
+      - media/guide-jobs.jpg
+      - media/guide-practice.jpg
+      - media/guide-tools.jpg
 
 permissions:
   contents: write
